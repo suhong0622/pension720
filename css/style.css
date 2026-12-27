@@ -610,6 +610,16 @@ select:focus-visible {
   color: var(--cream-text-dim);
   margin: 10px 0 0;
 }
+.hm-backtest {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-on-green);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.hm-bt-head { font-size: 12px; color: var(--cream-text-dim); margin-bottom: 6px; }
+.hm-bt-line b { font-family: var(--font-mono); font-weight: 500; }
+.hm-bt-verdict { margin-top: 6px; color: var(--cream-text-dim); }
 .hm-recommend-tickets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

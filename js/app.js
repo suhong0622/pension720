@@ -58,6 +58,49 @@
     bindLookup();
     bindRangeTabs();
     initGenerator();
+    renderBacktest();
+  }
+
+  /* ---------------------------------------------------------------------
+     BACKTEST (워크포워드 검증)
+     직전 회차까지의 데이터로만 "평균 초과 숫자" 후보를 만들고, 다음 회차가
+     그 후보 안에 들었는지 센다. 후보를 만든 데이터로 다시 시험하면 결과가
+     좋아 보이는 착시가 생기기 때문.
+     --------------------------------------------------------------------- */
+  function renderBacktest() {
+    const el = $("#hmBacktest");
+    if (!el) return;
+    const START = Math.min(100, Math.floor(DATA.length / 2));
+    const cnt = Array.from({ length: 6 }, () => new Array(10).fill(0));
+    const add = (r) => r.number.split("").forEach((ch, i) => { cnt[i][+ch]++; });
+    for (let t = 0; t < START; t++) add(DATA[t]);
+    let trials = 0, posHit = 0, posExp = 0, posVar = 0, fullHit = 0, fullExp = 0;
+    for (let t = START; t < DATA.length; t++) {
+      const avg = t / 10;
+      const digits = DATA[t].number.split("").map(Number);
+      let allIn = true, pFull = 1;
+      for (let i = 0; i < 6; i++) {
+        let pool = [];
+        for (let d = 0; d <= 9; d++) if (cnt[i][d] > avg) pool.push(d);
+        if (!pool.length) pool = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        const p = pool.length / 10;
+        posExp += p; posVar += p * (1 - p); pFull *= p;
+        if (pool.includes(digits[i])) posHit++; else allIn = false;
+      }
+      if (allIn) fullHit++;
+      fullExp += pFull;
+      trials++;
+      add(DATA[t]);
+    }
+    const z = posVar > 0 ? (posHit - posExp) / Math.sqrt(posVar) : 0;
+    const verdict = Math.abs(z) < 2
+      ? "우연으로 나올 만한 수준이라, 평균 이상 숫자가 다음 회차를 더 잘 맞힌다고 볼 근거는 없어요."
+      : "기대와 차이가 나지만 여러 번 시험하면 우연으로도 나올 수 있는 수준이에요. 확률이 바뀐다는 뜻은 아니에요.";
+    el.innerHTML =
+      `<div class="hm-bt-head">검증 (직전 회차까지의 데이터로만 후보를 만들어 다음 회차를 시험)</div>` +
+      `<div class="hm-bt-line">${trials}회 × 6자리 중 후보 안에 든 자리: <b>${posHit}</b> · 우연 기대치 <b>${posExp.toFixed(1)}</b> · 편차 z=${z.toFixed(2)}</div>` +
+      `<div class="hm-bt-line">6자리 모두 후보 안: <b>${fullHit}회</b> · 우연 기대치 <b>${fullExp.toFixed(1)}회</b></div>` +
+      `<div class="hm-bt-verdict">${verdict}</div>`;
   }
 
   /* ---------------------------------------------------------------------
