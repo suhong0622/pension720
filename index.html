@@ -156,6 +156,16 @@
           <div class="hm-recommend">
             <button type="button" class="btn btn-primary btn-sm" id="hmRecommendBtn">평균 이상 숫자로 5게임 추천받기</button>
             <p class="hm-recommend-desc">각 자리에서 평균보다 많이 나온 숫자 풀 중 하나씩 무작위로 뽑아 조합해요.</p>
+            <label class="hm-near">
+              <span>직전 회차 중심으로 좁히기</span>
+              <select id="hmNear">
+                <option value="0">끄기</option>
+                <option value="1">직전 숫자 ±1</option>
+                <option value="2">직전 숫자 ±2</option>
+                <option value="3">직전 숫자 ±3</option>
+              </select>
+            </label>
+            <p class="hm-near-desc" id="hmNearDesc"></p>
             <div class="hm-recommend-tickets" id="hmRecommendTickets"></div>
           </div>
 

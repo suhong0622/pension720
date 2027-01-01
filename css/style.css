@@ -610,6 +610,10 @@ select:focus-visible {
   color: var(--cream-text-dim);
   margin: 10px 0 0;
 }
+.hm-near { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
+.hm-near select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-on-green); background: transparent; color: inherit; font: inherit; }
+.hm-near-desc { margin: 6px 0 0; font-size: 12px; color: var(--cream-text-dim); }
+.mini-group { margin-left: auto; font-size: 12px; font-weight: 600; }
 .hm-backtest {
   margin-top: 18px;
   padding: 12px 14px;

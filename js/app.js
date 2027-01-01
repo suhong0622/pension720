@@ -70,6 +70,7 @@
   function renderBacktest() {
     const el = $("#hmBacktest");
     if (!el) return;
+    const nearK = currentNearK();
     const START = Math.min(100, Math.floor(DATA.length / 2));
     const cnt = Array.from({ length: 6 }, () => new Array(10).fill(0));
     const add = (r) => r.number.split("").forEach((ch, i) => { cnt[i][+ch]++; });
@@ -78,11 +79,13 @@
     for (let t = START; t < DATA.length; t++) {
       const avg = t / 10;
       const digits = DATA[t].number.split("").map(Number);
+      const prevDigits = DATA[t - 1].number.split("").map(Number);
       let allIn = true, pFull = 1;
       for (let i = 0; i < 6; i++) {
         let pool = [];
         for (let d = 0; d <= 9; d++) if (cnt[i][d] > avg) pool.push(d);
         if (!pool.length) pool = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        if (nearK) pool = nearFilter(pool, prevDigits[i], nearK);
         const p = pool.length / 10;
         posExp += p; posVar += p * (1 - p); pFull *= p;
         if (pool.includes(digits[i])) posHit++; else allIn = false;
@@ -97,7 +100,7 @@
       ? "우연으로 나올 만한 수준이라, 평균 이상 숫자가 다음 회차를 더 잘 맞힌다고 볼 근거는 없어요."
       : "기대와 차이가 나지만 여러 번 시험하면 우연으로도 나올 수 있는 수준이에요. 확률이 바뀐다는 뜻은 아니에요.";
     el.innerHTML =
-      `<div class="hm-bt-head">검증 (직전 회차까지의 데이터로만 후보를 만들어 다음 회차를 시험)</div>` +
+      `<div class="hm-bt-head">검증 (직전 회차까지의 데이터로만 후보를 만들어 다음 회차를 시험${nearK ? `, 직전 숫자 ±${nearK} 적용` : ""})</div>` +
       `<div class="hm-bt-line">${trials}회 × 6자리 중 후보 안에 든 자리: <b>${posHit}</b> · 우연 기대치 <b>${posExp.toFixed(1)}</b> · 편차 z=${z.toFixed(2)}</div>` +
       `<div class="hm-bt-line">6자리 모두 후보 안: <b>${fullHit}회</b> · 우연 기대치 <b>${fullExp.toFixed(1)}회</b></div>` +
       `<div class="hm-bt-verdict">${verdict}</div>`;
@@ -390,34 +393,64 @@
     });
 
     $("#hmRecommendBtn").addEventListener("click", runHeatmapRecommend);
+    $("#hmNear").addEventListener("change", () => { renderNearDesc(); renderBacktest(); });
+    renderNearDesc();
+  }
+
+  // 직전 회차 중심 옵션: 직전 당첨번호의 같은 자리 숫자 ±k 안으로 풀을 좁힌다.
+  function nearFilter(pool, lastDigit, k) {
+    if (!k) return pool;
+    const near = [];
+    for (let d = 0; d <= 9; d++) if (Math.abs(d - lastDigit) <= k) near.push(d);
+    const both = pool.filter((d) => near.includes(d));
+    return both.length ? both : near;   // 겹치는 게 없으면 직전 근처 전체를 풀로 쓴다
+  }
+
+  function currentNearK() {
+    const el = $("#hmNear");
+    return el ? parseInt(el.value, 10) || 0 : 0;
+  }
+
+  function renderNearDesc() {
+    const el = $("#hmNearDesc");
+    if (!el) return;
+    const k = currentNearK();
+    const last = DATA[DATA.length - 1];
+    el.textContent = k
+      ? `직전 ${last.round}회 ${last.group}조 ${last.number} 기준, 각 자리 숫자를 ±${k} 안에서만 뽑아요. 과거 데이터로 시험하면 이 방식이 더 잘 맞는다는 근거는 없었어요(아래 검증 참고).`
+      : "";
   }
 
   function runHeatmapRecommend() {
     if (!lastPositions) return;
+    const k = currentNearK();
+    const lastDigits = DATA[DATA.length - 1].number.split("").map(Number);
 
     // 자리별 "평균보다 많이 나온 숫자" 풀 구성 (풀이 비면 전체 0~9로 대체)
-    const pools = lastPositions.map((pos) => {
+    const pools = lastPositions.map((pos, i) => {
       const above = [];
       for (let d = 0; d <= 9; d++) {
         if (pos[d] > lastAvg) above.push(d);
       }
-      return above.length ? above : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const base = above.length ? above : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+      return nearFilter(base, lastDigits[i], k);
     });
 
     const games = [];
     for (let i = 0; i < 5; i++) {
       const digits = pools.map((pool) => pool[Math.floor(Math.random() * pool.length)]);
-      games.push(digits.join(""));
+      games.push({ group: 1 + Math.floor(Math.random() * 5), num: digits.join("") });
     }
 
     const html = games
       .map(
-        (num, i) => `
+        (g, i) => `
         <div class="mini-ticket">
           <div class="mini-ticket-head">
             <span class="mini-idx">GAME ${i + 1}</span>
+            <span class="mini-jo">${g.group}조</span>
           </div>
-          <div class="mini-digits">${digitCells(num)}</div>
+          <div class="mini-digits">${digitCells(g.num)}</div>
         </div>`
       )
       .join("");
